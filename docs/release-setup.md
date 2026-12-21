@@ -67,12 +67,12 @@ done, the workflow fails with a message that points to this file.
 
 ## Each release after that
 
-1. Merge a pull request that changes `src/` and raises `version` in both
-   `src/claude/plugin.json` and `src/codex/plugin.json`.
+1. Merge a pull request that changes `src/` and raises `version` in
+   `src/claude/plugin.json`, `src/codex/plugin.json`, and `src/hermes/plugin.yaml`.
 2. Review the "Release: regenerate distributions" pull request. Its body lists the version
    change and which skills changed in each distribution.
 3. Merge it.
 
 If the build pull request fails the `version` check, the source change did not raise the
-version. Raise it in both manifests in a new pull request. The build pull request updates
+version. Raise it in all three manifests in a new pull request. The build pull request updates
 itself once that merges.

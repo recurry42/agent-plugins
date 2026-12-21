@@ -82,7 +82,7 @@ Hermes도 `src/hermes/`와 공유 스킬 소스에서 `plugins/hermes/curry/`로
 호출, 경로, frontmatter를 선택하며 LLM으로 다시 쓰거나 검증되지 않은 API로 치환하지 않습니다.
 모델 토큰은 Codex와 같은 모델 계열 이름을 유지하지만 실행 가능한 Hermes 모델 ID를
 뜻하지 않습니다. 미해결 템플릿 문법과 알려진 다른 호스트 전용 문법은 lint가 거부합니다.
-Hermes의 JSON 호환 `plugin.yaml` 버전은 Claude/Codex의 공통 버전에서 생성합니다.
+Hermes의 JSON 호환 `plugin.yaml` 버전은 `src/hermes/plugin.yaml`에 적고, Claude/Codex 버전과 같아야 합니다.
 
 CI는 전체 빌드와 일관성 검사, 두 번째 빌드의 무변경 여부를 확인합니다. Hermes 환경에서는
 `hermes plugins validate plugins/hermes/curry`와 `python tools/check_hermes_plugin.py`로
@@ -289,8 +289,8 @@ Code와 Codex는 이 저장소에서 작업할 때 이 파일을 읽습니다.
    에이전트의 변수와 경로가 있으면 거부합니다. 예를 들어 `src/claude/`의 `${PLUGIN_ROOT}`나
    `src/codex/`의 `${CLAUDE_PLUGIN_ROOT}`입니다. 두 플러그인에 모두 필요한 파일은
    `src/plugin/`에 둡니다.
-2. 변경이 플러그인에 영향을 주면 `src/claude/plugin.json`과 `src/codex/plugin.json`의
-   `version`을 함께 올립니다. 두 값은 같아야 합니다. 설치된 플러그인은 버전이 바뀔 때만
+2. 변경이 플러그인에 영향을 주면 `src/claude/plugin.json`, `src/codex/plugin.json`,
+   `src/hermes/plugin.yaml`의 `version`을 함께 올립니다. 세 값은 같아야 합니다. 설치된 플러그인은 버전이 바뀔 때만
    업데이트되고, 버전을 올리지 않으면 빌드 PR의 버전 검사가 실패합니다.
 3. 검사를 실행합니다.
 

@@ -71,9 +71,8 @@ not executable model IDs. Resolve IDs from the running host rather than inventin
 
 ## Before finishing
 
-- If a plugin's files change, raise `version` in both `src/claude/plugin.json` and
-  `src/codex/plugin.json` to the same value.
-  Hermes' generated manifest inherits that shared version from the Claude source manifest.
+- If a plugin's files change, raise `version` in `src/claude/plugin.json`,
+  `src/codex/plugin.json`, and `src/hermes/plugin.yaml` to the same value.
 - Run the checks:
 
   ```bash

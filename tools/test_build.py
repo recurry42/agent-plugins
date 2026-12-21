@@ -74,7 +74,7 @@ class SourceTreeCase(unittest.TestCase):
         write(self.root, build.CLAUDE.source_marketplace, MARKETPLACE)
         write(self.root, build.CODEX.source_manifest, PLUGIN)
         write(self.root, build.CODEX.source_marketplace, CODEX_MARKETPLACE)
-        write(self.root, "src/hermes/plugin.yaml", '{"name": "curry"}\n')
+        write(self.root, build.HERMES_SOURCE_MANIFEST, PLUGIN)
 
     def build(self) -> str:
         code, stdout, _ = run(build.build, self.root)
@@ -502,6 +502,13 @@ class LintTest(SourceTreeCase):
             "in src/claude/plugin.json"
         )
 
+    def test_hermes_version_must_equal_the_plugin_version(self) -> None:
+        write(self.root, build.HERMES_SOURCE_MANIFEST, PLUGIN.replace("0.2.0", "0.3.0"))
+        self.assert_violation(
+            "src/hermes/plugin.yaml: version '0.3.0' must equal '0.2.0' "
+            "in src/claude/plugin.json"
+        )
+
     def test_plugin_json_files_must_parse(self) -> None:
         write(self.root, "src/plugin/hooks/shared.json", "[]\n")
         write(self.root, "src/codex/hooks/hooks.json", '{\n  "hooks": \n}\n')
@@ -590,8 +597,9 @@ class GitCase(SourceTreeCase):
         git(self.root, "init", "-q", "-b", "main")
 
     def set_version(self, version: str) -> None:
-        for plugin in build.PLUGINS:
-            write(self.root, plugin.source_manifest, PLUGIN.replace("0.2.0", version))
+        manifests = [plugin.source_manifest for plugin in build.PLUGINS]
+        for manifest in (*manifests, build.HERMES_SOURCE_MANIFEST):
+            write(self.root, manifest, PLUGIN.replace("0.2.0", version))
 
 
 class VersionCheckTest(GitCase):
