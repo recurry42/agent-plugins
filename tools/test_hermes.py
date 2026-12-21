@@ -125,14 +125,15 @@ hermes() {
 
 
 class HermesVersionTest(GitCase):
-    def test_hermes_only_change_requires_shared_version_bump(self):
+    def test_hermes_only_change_requires_version_bump(self):
         self.build()
         commit_all(self.root, "base")
         git(self.root, "tag", "base")
         write(self.root, "src/hermes/__init__.py", "def register(ctx): pass\n")
         self.build()
         commit_all(self.root, "Hermes only")
-        with self.assertRaisesRegex(build.BuildError, "shared plugin version"):
+        message = r"^plugins/hermes/curry/plugin\.yaml: version 0\.2\.0 must be greater than 0\.2\.0"
+        with self.assertRaisesRegex(build.BuildError, message):
             build.version_check(self.root, "base")
         self.set_version("0.3.0")
         self.build()

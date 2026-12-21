@@ -295,10 +295,9 @@ distributions. Claude Code and Codex read it when they work in this repository.
    Claude Code plugin and `src/codex/` into the Codex plugin. Lint rejects the other agent's
    variables and paths there, such as `${PLUGIN_ROOT}` in `src/claude/` or
    `${CLAUDE_PLUGIN_ROOT}` in `src/codex/`. Files that both plugins need go in `src/plugin/`.
-2. If the change affects a plugin, raise `version` in both `src/claude/plugin.json` and
-   `src/codex/plugin.json`. The two must stay equal. Installed plugins update only when the
-   version changes, and the version check fails the build PR without it. Hermes' JSON-compatible
-   `plugin.yaml` is generated with the shared Claude/Codex version; do not set it separately.
+2. If the change affects a plugin, raise `version` in `src/claude/plugin.json`,
+   `src/codex/plugin.json`, and `src/hermes/plugin.yaml`. The three must stay equal. Installed plugins update only when the
+   version changes, and the version check fails the build PR without it.
 3. Run the checks:
 
    ```bash

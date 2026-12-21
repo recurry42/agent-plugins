@@ -61,6 +61,8 @@ CODEX = Plugin(
 PLUGINS = (CLAUDE, CODEX)
 HERMES_ROOT = "plugins/hermes/curry"
 HERMES_SOURCE = "src/hermes"
+HERMES_SOURCE_MANIFEST = f"{HERMES_SOURCE}/plugin.yaml"
+HERMES_MANIFEST = f"{HERMES_ROOT}/plugin.yaml"
 
 SKILL_ROOTS = {
     "generic": "skills",
@@ -282,10 +284,11 @@ def manifest_outputs(root: Path) -> Iterator[tuple[str, Output]]:
 
 
 def hermes_outputs(root: Path) -> Iterator[tuple[str, Output]]:
-    source = f"{HERMES_SOURCE}/plugin.yaml"
-    manifest = parse_json_object(read_text(root, source), source)
-    manifest["version"] = manifest_version(read_text(root, CLAUDE.source_manifest), CLAUDE.source_manifest)
-    yield f"{HERMES_ROOT}/plugin.yaml", Output((json.dumps(manifest, indent=2) + "\n").encode(), False)
+    source = HERMES_SOURCE_MANIFEST
+    text = read_text(root, source)
+    manifest = parse_json_object(text, source)
+    manifest_version(text, source)
+    yield HERMES_MANIFEST, Output((json.dumps(manifest, indent=2) + "\n").encode(), False)
     directory = root / HERMES_SOURCE
     sources = [file for file in source_files(directory) if file != root / source]
     yield from tree_outputs(root, directory, sources, PLUGIN_FILE_ROOTS[HERMES_SOURCE])
@@ -553,12 +556,25 @@ def lint_manifests(root: Path) -> Iterator[BuildError]:
             continue
         versions[plugin.target] = manifest.get("version")
         yield from lint_marketplace(plugin, manifest, marketplace)
-    if len(set(versions.values())) > 1:
-        message = (
-            f"version {versions[CODEX.target]!r} must equal "
-            f"{versions[CLAUDE.target]!r} in {CLAUDE.source_manifest}"
+    sources = {CODEX.target: CODEX.source_manifest}
+    try:
+        hermes = parse_json_object(
+            read_text(root, HERMES_SOURCE_MANIFEST), HERMES_SOURCE_MANIFEST
         )
-        yield BuildError(CODEX.source_manifest, message)
+    except BuildError:
+        pass  # lint_plugin_files reports it.
+    else:
+        versions["hermes"] = hermes.get("version")
+        sources["hermes"] = HERMES_SOURCE_MANIFEST
+    if CLAUDE.target not in versions:
+        return
+    for target, path in sources.items():
+        if target in versions and versions[target] != versions[CLAUDE.target]:
+            message = (
+                f"version {versions[target]!r} must equal "
+                f"{versions[CLAUDE.target]!r} in {CLAUDE.source_manifest}"
+            )
+            yield BuildError(path, message)
 
 
 def lint_plugin_file(
@@ -681,10 +697,17 @@ def version_check(root: Path, base: str) -> int:
     for plugin in PLUGINS:
         check_plugin_version(root, base, plugin)
     if git(root, "diff", "--name-only", base, "HEAD", "--", HERMES_ROOT):
-        previous = plugin_version_at(root, base, CLAUDE)
-        current = plugin_version_at(root, "HEAD", CLAUDE)
-        if previous is not None and current is not None and version_key(current) <= version_key(previous):
-            raise BuildError(CLAUDE.source_manifest, "bump the shared plugin version because the Hermes plugin changed")
+        previous = file_at(root, base, HERMES_MANIFEST)
+        current = file_at(root, "HEAD", HERMES_MANIFEST)
+        if previous is not None and current is not None:
+            base_version = manifest_version(previous, f"{base}:{HERMES_MANIFEST}")
+            head_version = manifest_version(current, HERMES_MANIFEST)
+            if version_key(head_version) <= version_key(base_version):
+                message = (
+                    f"version {head_version} must be greater than {base_version} "
+                    f"because {HERMES_ROOT}/ changed; bump it in {HERMES_SOURCE_MANIFEST}"
+                )
+                raise BuildError(HERMES_MANIFEST, message)
     return 0
 
 
@@ -713,7 +736,7 @@ def skill_of(path: str) -> tuple[str, str] | None:
 
 
 def describe_version_change(root: Path) -> str:
-    # Lint keeps the Codex version equal to this one.
+    # Lint keeps the Codex and Hermes versions equal to this one.
     current = manifest_version(read_text(root, CLAUDE.manifest), CLAUDE.manifest)
     previous = plugin_version_at(root, "HEAD", CLAUDE)
     if previous is None:
